@@ -1,0 +1,37 @@
+name: Kind Cluster
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch: {}   # 👈 enables manual runs from GitHub UI
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kubectl
+        run: |
+          curl -L -o kubectl https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl
+          chmod +x kubectl
+          sudo mv kubectl /usr/local/bin/kubectl
+          kubectl version --client
+
+      - name: Install kind v0.31.0
+        run: |
+          curl -Lo kind https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-amd64
+          chmod +x kind
+          sudo mv kind /usr/local/bin/kind
+          kind version
+
+      - name: Create kind cluster
+        run: |
+          kind create cluster --name ci-cluster
+          kubectl cluster-info
+
+      - name: Verify nodes
+        run: kubectl get nodes
